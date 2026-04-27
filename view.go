@@ -93,17 +93,25 @@ func (m model) View() string {
 			sb.WriteString(confirmStyle.Render(fmt.Sprintf("  Permanently delete '%s'? [y/n]", s.name)))
 			sb.WriteString("\n")
 		}
-	default:
-		// 검색창
-		sb.WriteString(helpStyle.Render("  / "))
+	case modeSearch:
+		sb.WriteString(confirmStyle.Render("  / "))
 		sb.WriteString(m.search.View())
 		sb.WriteString("\n")
+		sb.WriteString(helpStyle.Render("  enter:confirm  esc:cancel & clear"))
+		sb.WriteString("\n")
+	default:
+		// 검색창 (비활성)
+		if m.search.Value() != "" {
+			sb.WriteString(helpStyle.Render("  / "))
+			sb.WriteString(m.search.View())
+			sb.WriteString("\n")
+		}
 		// 상태 메시지 또는 힌트
 		if m.statusMsg != "" {
 			sb.WriteString(statusStyle.Render("  ⚠ " + m.statusMsg))
 			sb.WriteString("\n")
 		} else {
-			sb.WriteString(helpStyle.Render("  enter:switch  d:kill  x:delete  r:rename  n:new  R:refresh  esc:clear  ?:help  ^C:quit"))
+			sb.WriteString(helpStyle.Render("  /:search  enter:switch  d:kill  x:delete  r:rename  n:new  R:refresh  ?:help  ^C:quit"))
 			sb.WriteString("\n")
 		}
 	}
@@ -122,7 +130,7 @@ func (m model) helpView() string {
   r             세션 이름 변경
   n             새 세션 생성
   R             목록 새로고침
-  /             (bubbles 내장 필터 - 추후 지원)
+  /             검색 모드 진입 (Enter: 확정, Esc: 취소 및 초기화)
   ?             이 헬프 토글
   q / Ctrl+C    종료
 

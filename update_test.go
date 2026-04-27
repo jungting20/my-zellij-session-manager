@@ -106,6 +106,80 @@ func TestUpdate_ConfirmDelete_NoRetainsMode(t *testing.T) {
 	}
 }
 
+// ─── modeSearch ──────────────────────────────────────────────────────────────
+
+func TestUpdate_SlashKeyEntersSearchMode(t *testing.T) {
+	m := newModel([]session{{name: "s1", createdAt: "1h"}})
+	msg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}}
+	newM, _ := m.Update(msg)
+	nm := newM.(model)
+	if nm.mode != modeSearch {
+		t.Errorf("expected modeSearch after '/', got %v", nm.mode)
+	}
+}
+
+func TestUpdate_SearchMode_ActionKeyIsIgnored(t *testing.T) {
+	sessions := []session{{name: "sess1", createdAt: "1h"}}
+	m := newModel(sessions)
+	m.mode = modeSearch
+
+	for _, r := range []rune{'r', 'n', 'd', 'x'} {
+		msg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}}
+		newM, _ := m.Update(msg)
+		nm := newM.(model)
+		if nm.mode != modeSearch {
+			t.Errorf("action key '%c' should be ignored in modeSearch, got mode %v", r, nm.mode)
+		}
+	}
+}
+
+func TestUpdate_SearchMode_EscReturnsToList(t *testing.T) {
+	m := newModel([]session{{name: "s1", createdAt: "1h"}})
+	m.mode = modeSearch
+	msg := tea.KeyMsg{Type: tea.KeyEsc}
+	newM, _ := m.Update(msg)
+	nm := newM.(model)
+	if nm.mode != modeList {
+		t.Errorf("Esc in modeSearch should return to modeList, got %v", nm.mode)
+	}
+}
+
+func TestUpdate_SearchMode_EscClearsSearchValue(t *testing.T) {
+	m := newModel([]session{{name: "s1", createdAt: "1h"}})
+	m.mode = modeSearch
+	m.search.SetValue("abc")
+	msg := tea.KeyMsg{Type: tea.KeyEsc}
+	newM, _ := m.Update(msg)
+	nm := newM.(model)
+	if nm.search.Value() != "" {
+		t.Errorf("Esc in modeSearch should clear search value, got '%s'", nm.search.Value())
+	}
+}
+
+func TestUpdate_SearchMode_EnterReturnsToList(t *testing.T) {
+	m := newModel([]session{{name: "s1", createdAt: "1h"}})
+	m.mode = modeSearch
+	m.search.SetValue("s1")
+	msg := tea.KeyMsg{Type: tea.KeyEnter}
+	newM, _ := m.Update(msg)
+	nm := newM.(model)
+	if nm.mode != modeList {
+		t.Errorf("Enter in modeSearch should return to modeList, got %v", nm.mode)
+	}
+}
+
+func TestUpdate_SearchMode_EnterKeepsSearchValue(t *testing.T) {
+	m := newModel([]session{{name: "s1", createdAt: "1h"}})
+	m.mode = modeSearch
+	m.search.SetValue("s1")
+	msg := tea.KeyMsg{Type: tea.KeyEnter}
+	newM, _ := m.Update(msg)
+	nm := newM.(model)
+	if nm.search.Value() != "s1" {
+		t.Errorf("Enter in modeSearch should keep search value, got '%s'", nm.search.Value())
+	}
+}
+
 // ─── sessionsRefreshedMsg ─────────────────────────────────────────────────────
 
 func TestUpdate_SessionsRefreshed(t *testing.T) {

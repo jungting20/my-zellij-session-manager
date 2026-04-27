@@ -41,7 +41,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.input, cmd = m.input.Update(msg)
 		return m, cmd
 	}
-	if m.mode == modeList {
+	if m.mode == modeList || m.mode == modeSearch {
 		var cmd tea.Cmd
 		m.search, cmd = m.search.Update(msg)
 		return m, cmd
@@ -77,6 +77,24 @@ func (m model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		var cmd tea.Cmd
 		m.input, cmd = m.input.Update(msg)
+		return m, cmd
+	}
+
+	// 검색 모드
+	if m.mode == modeSearch {
+		switch msg.Type {
+		case tea.KeyEsc:
+			m.mode = modeList
+			m.search.SetValue("")
+			m.cursor = 0
+			return m, nil
+		case tea.KeyEnter:
+			m.mode = modeList
+			return m, nil
+		}
+		var cmd tea.Cmd
+		m.search, cmd = m.search.Update(msg)
+		m.cursor = 0
 		return m, cmd
 	}
 
@@ -170,13 +188,9 @@ func (m model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case msg.Type == tea.KeyRunes && string(msg.Runes) == "?":
 		m.mode = modeHelp
 
-	default:
-		// 나머지 입력은 검색창으로 전달
-		var cmd tea.Cmd
-		m.search, cmd = m.search.Update(msg)
-		// 검색어 변경 시 cursor 초기화
-		m.cursor = 0
-		return m, cmd
+	case msg.Type == tea.KeyRunes && string(msg.Runes) == "/":
+		m.mode = modeSearch
+		m.search.Focus()
 	}
 
 	return m, nil

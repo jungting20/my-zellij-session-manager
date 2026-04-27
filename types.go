@@ -2,8 +2,6 @@ package main
 
 import "github.com/charmbracelet/bubbles/textinput"
 
-// ─── 데이터 타입 ──────────────────────────────────────────────────────────────
-
 type session struct {
 	name      string
 	createdAt string
@@ -15,6 +13,7 @@ type viewMode int
 
 const (
 	modeList viewMode = iota
+	modeSearch
 	modeRename
 	modeNew
 	modeConfirmKill
@@ -22,14 +21,10 @@ const (
 	modeHelp
 )
 
-// ─── 메시지 타입 ──────────────────────────────────────────────────────────────
-
 type (
 	sessionsRefreshedMsg struct{ sessions []session }
 	errMsg               struct{ err string }
 )
-
-// ─── 모델 ─────────────────────────────────────────────────────────────────────
 
 type model struct {
 	sessions  []session
