@@ -9,15 +9,15 @@ func TestInitialModel_Mode(t *testing.T) {
 		{name: "sess1", createdAt: "1h", exited: false, current: false},
 	}
 	m := newModel(sessions)
-	if m.mode != modeList {
-		t.Errorf("initial mode should be modeList, got %v", m.mode)
+	if m.mode != modeSearch {
+		t.Errorf("initial mode should be modeSearch, got %v", m.mode)
 	}
 }
 
 func TestInitialModel_EmptySessions(t *testing.T) {
 	m := newModel([]session{})
-	if m.mode != modeList {
-		t.Error("mode should be modeList even with no sessions")
+	if m.mode != modeSearch {
+		t.Error("mode should be modeSearch even with no sessions")
 	}
 }
 

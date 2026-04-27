@@ -10,6 +10,7 @@ import (
 
 func TestUpdate_CtrlCQuitsApp(t *testing.T) {
 	m := newModel([]session{{name: "s1", createdAt: "1h"}})
+	m.mode = modeList
 	msg := tea.KeyMsg{Type: tea.KeyCtrlC}
 	_, cmd := m.Update(msg)
 	if cmd == nil {
@@ -24,6 +25,7 @@ func TestUpdate_CtrlCQuitsApp(t *testing.T) {
 func TestUpdate_RKeyEntersRenameMode(t *testing.T) {
 	sessions := []session{{name: "sess1", createdAt: "1h"}}
 	m := newModel(sessions)
+	m.mode = modeList
 	msg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}}
 	newM, _ := m.Update(msg)
 	nm := newM.(model)
@@ -37,6 +39,7 @@ func TestUpdate_RKeyEntersRenameMode(t *testing.T) {
 
 func TestUpdate_NKeyEntersNewMode(t *testing.T) {
 	m := newModel([]session{{name: "sess1", createdAt: "1h"}})
+	m.mode = modeList
 	msg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'n'}}
 	newM, _ := m.Update(msg)
 	nm := newM.(model)
@@ -51,6 +54,7 @@ func TestUpdate_NKeyEntersNewMode(t *testing.T) {
 func TestUpdate_DKeyEntersConfirmKill(t *testing.T) {
 	sessions := []session{{name: "sess1", createdAt: "1h"}}
 	m := newModel(sessions)
+	m.mode = modeList
 	msg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'d'}}
 	newM, _ := m.Update(msg)
 	nm := newM.(model)
@@ -62,6 +66,7 @@ func TestUpdate_DKeyEntersConfirmKill(t *testing.T) {
 func TestUpdate_XKeyEntersConfirmDelete(t *testing.T) {
 	sessions := []session{{name: "sess1", createdAt: "1h"}}
 	m := newModel(sessions)
+	m.mode = modeList
 	msg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'x'}}
 	newM, _ := m.Update(msg)
 	nm := newM.(model)
@@ -110,6 +115,7 @@ func TestUpdate_ConfirmDelete_NoRetainsMode(t *testing.T) {
 
 func TestUpdate_SlashKeyEntersSearchMode(t *testing.T) {
 	m := newModel([]session{{name: "s1", createdAt: "1h"}})
+	m.mode = modeList
 	msg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}}
 	newM, _ := m.Update(msg)
 	nm := newM.(model)

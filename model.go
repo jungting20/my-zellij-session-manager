@@ -17,7 +17,7 @@ func newModel(sessions []session) model {
 
 	return model{
 		sessions: sessions,
-		mode:     modeList,
+		mode:     modeSearch,
 		input:    ti,
 		search:   si,
 	}
