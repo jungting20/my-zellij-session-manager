@@ -51,92 +51,116 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	// 입력 모드 (rename / new)
-	if m.mode == modeRename || m.mode == modeNew {
-		switch msg.Type {
-		case tea.KeyEsc:
-			m.mode = modeList
-			m.input.SetValue("")
-			m.input.Blur()
-			m.search.Focus()
-			return m, nil
-		case tea.KeyEnter:
-			val := strings.TrimSpace(m.input.Value())
-			prevMode := m.mode
-			m.input.SetValue("")
-			m.input.Blur()
-			m.mode = modeList
-			m.search.Focus()
-			if val == "" {
-				return m, nil
-			}
-			if prevMode == modeNew {
-				return m, newSession(val)
-			}
-			return m, renameSession(val)
-		}
-		var cmd tea.Cmd
-		m.input, cmd = m.input.Update(msg)
-		return m, cmd
+	if msg.Type == tea.KeyCtrlC {
+		return m, tea.Quit
 	}
 
-	// 검색 모드
-	if m.mode == modeSearch {
-		switch msg.Type {
-		case tea.KeyEsc:
-			m.mode = modeList
-			m.search.SetValue("")
-			m.cursor = 0
-			return m, nil
-		case tea.KeyEnter:
-			m.mode = modeList
+	switch m.mode {
+	case modeRename, modeNew:
+		return m.handleInputMode(msg)
+	case modeSearch:
+		return m.handleSearchMode(msg)
+	case modeConfirmKill, modeConfirmDelete:
+		return m.handleConfirmMode(msg)
+	case modeHelp:
+		return m.handleHelpMode()
+	default:
+		return m.handleListMode(msg)
+	}
+}
+
+func (m model) handleInputMode(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.Type {
+	case tea.KeyEsc:
+		m.mode = modeList
+		m.input.SetValue("")
+		m.input.Blur()
+		m.search.Focus()
+		return m, nil
+	case tea.KeyEnter:
+		val := strings.TrimSpace(m.input.Value())
+		prevMode := m.mode
+		m.input.SetValue("")
+		m.input.Blur()
+		m.mode = modeList
+		m.search.Focus()
+		if val == "" {
 			return m, nil
 		}
-		var cmd tea.Cmd
-		m.search, cmd = m.search.Update(msg)
+		if prevMode == modeNew {
+			return m, newSession(val)
+		}
+		return m, renameSession(val)
+	}
+	var cmd tea.Cmd
+	m.input, cmd = m.input.Update(msg)
+	return m, cmd
+}
+
+func (m model) handleSearchMode(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.Type {
+	case tea.KeyEsc:
+		m.mode = modeList
+		m.search.SetValue("")
 		m.cursor = 0
-		return m, cmd
-	}
-
-	// 확인 프롬프트 모드
-	if m.mode == modeConfirmKill || m.mode == modeConfirmDelete {
-		switch {
-		case msg.Type == tea.KeyEsc || (msg.Type == tea.KeyRunes && string(msg.Runes) == "n"):
-			m.mode = modeList
-			m.search.Focus()
-			return m, nil
-		case msg.Type == tea.KeyRunes && string(msg.Runes) == "y":
-			s, ok := m.selectedSession()
-			if !ok {
-				m.mode = modeList
-				m.search.Focus()
-				return m, nil
-			}
-			prevMode := m.mode
-			m.mode = modeList
-			m.search.Focus()
-			if prevMode == modeConfirmKill {
-				return m, killSession(s.name)
-			}
-			return m, deleteSession(s.name)
+		return m, nil
+	case tea.KeyEnter:
+		if s, ok := m.selectedSession(); ok {
+			return m, switchSession(s.name)
+		}
+		return m, nil
+	case tea.KeyUp:
+		if m.cursor > 0 {
+			m.cursor--
+		}
+		return m, nil
+	case tea.KeyDown:
+		filtered := m.filteredSessions()
+		if m.cursor < len(filtered)-1 {
+			m.cursor++
 		}
 		return m, nil
 	}
+	var cmd tea.Cmd
+	m.search, cmd = m.search.Update(msg)
+	m.cursor = 0
+	return m, cmd
+}
 
-	// 헬프 모드
-	if m.mode == modeHelp {
+func (m model) handleConfirmMode(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch {
+	case msg.Type == tea.KeyEsc || (msg.Type == tea.KeyRunes && string(msg.Runes) == "n"):
 		m.mode = modeList
 		m.search.Focus()
 		return m, nil
+	case msg.Type == tea.KeyRunes && string(msg.Runes) == "y":
+		s, ok := m.selectedSession()
+		if !ok {
+			m.mode = modeList
+			m.search.Focus()
+			return m, nil
+		}
+		prevMode := m.mode
+		m.mode = modeList
+		m.search.Focus()
+		if prevMode == modeConfirmKill {
+			return m, killSession(s.name)
+		}
+		return m, deleteSession(s.name)
 	}
+	return m, nil
+}
 
-	// 리스트 모드
+func (m model) handleHelpMode() (tea.Model, tea.Cmd) {
+	m.mode = modeList
+	m.search.Focus()
+	return m, nil
+}
+
+func (m model) handleListMode(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	filtered := m.filteredSessions()
 
 	switch {
-	case msg.Type == tea.KeyCtrlC:
-		return m, tea.Quit
-
 	case msg.Type == tea.KeyUp || (msg.Type == tea.KeyRunes && string(msg.Runes) == "k"):
 		if m.cursor > 0 {
 			m.cursor--
@@ -153,7 +177,6 @@ func (m model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 
 	case msg.Type == tea.KeyEsc:
-		// 검색어 초기화
 		m.search.SetValue("")
 		m.cursor = 0
 
