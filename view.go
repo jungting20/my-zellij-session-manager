@@ -31,49 +31,64 @@ func (m model) View() string {
 	}
 
 	var sb strings.Builder
+	sb.WriteString(m.titleView())
+	sb.WriteString(m.sessionListView())
+	sb.WriteString("\n")
+	sb.WriteString(m.subModeView())
 
-	// 타이틀
-	sb.WriteString(titleStyle.Render("  Zellij Session Manager"))
-	sb.WriteString("\n\n")
+	return borderStyle.Render(sb.String())
+}
 
-	// 세션 목록 (필터 적용)
+func (m model) titleView() string {
+	return titleStyle.Render("  Zellij Session Manager") + "\n\n"
+}
+
+func (m model) sessionListView() string {
+	var sb strings.Builder
+
 	filtered := m.filteredSessions()
 	if len(m.sessions) == 0 {
 		sb.WriteString(normalStyle.Render("  세션 없음. n 키로 새 세션을 만들어보세요."))
 		sb.WriteString("\n")
-	} else if len(filtered) == 0 {
+		return sb.String()
+	}
+	if len(filtered) == 0 {
 		sb.WriteString(normalStyle.Render("  검색 결과 없음."))
 		sb.WriteString("\n")
-	} else {
-		for i, s := range filtered {
-			cursor := "  "
-			if i == m.cursor {
-				cursor = cursorStyle.Render("> ")
-			}
-
-			label := s.name
-			created := ""
-			if s.createdAt != "" {
-				created = fmt.Sprintf("  %s ago", s.createdAt)
-			}
-
-			var row string
-			switch {
-			case s.exited:
-				row = exitedStyle.Render(fmt.Sprintf("%-30s%-20s [EXITED]", label, created))
-			case s.current:
-				row = currentStyle.Render(fmt.Sprintf("%-30s%-20s (current)", label, created))
-			default:
-				row = normalStyle.Render(fmt.Sprintf("%-30s%s", label, created))
-			}
-
-			sb.WriteString(cursor + row + "\n")
-		}
+		return sb.String()
 	}
 
-	sb.WriteString("\n")
+	for i, s := range filtered {
+		cursor := "  "
+		if i == m.cursor {
+			cursor = cursorStyle.Render("> ")
+		}
 
-	// 서브 모드 UI
+		label := s.name
+		created := ""
+		if s.createdAt != "" {
+			created = fmt.Sprintf("  %s ago", s.createdAt)
+		}
+
+		var row string
+		switch {
+		case s.exited:
+			row = exitedStyle.Render(fmt.Sprintf("%-30s%-20s [EXITED]", label, created))
+		case s.current:
+			row = currentStyle.Render(fmt.Sprintf("%-30s%-20s (current)", label, created))
+		default:
+			row = normalStyle.Render(fmt.Sprintf("%-30s%s", label, created))
+		}
+
+		sb.WriteString(cursor + row + "\n")
+	}
+
+	return sb.String()
+}
+
+func (m model) subModeView() string {
+	var sb strings.Builder
+
 	switch m.mode {
 	case modeRename:
 		sb.WriteString(confirmStyle.Render("  Rename: "))
@@ -100,13 +115,11 @@ func (m model) View() string {
 		sb.WriteString(helpStyle.Render("  enter:confirm  esc:cancel & clear"))
 		sb.WriteString("\n")
 	default:
-		// 검색창 (비활성)
 		if m.search.Value() != "" {
 			sb.WriteString(helpStyle.Render("  / "))
 			sb.WriteString(m.search.View())
 			sb.WriteString("\n")
 		}
-		// 상태 메시지 또는 힌트
 		if m.statusMsg != "" {
 			sb.WriteString(statusStyle.Render("  ⚠ " + m.statusMsg))
 			sb.WriteString("\n")
@@ -116,7 +129,7 @@ func (m model) View() string {
 		}
 	}
 
-	return borderStyle.Render(sb.String())
+	return sb.String()
 }
 
 func (m model) helpView() string {

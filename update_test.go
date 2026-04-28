@@ -136,12 +136,23 @@ func TestHandleSearchMode_UpMovesCursor(t *testing.T) {
 	}
 }
 
-func TestHandleSearchMode_DownDoesNotExceedList(t *testing.T) {
-	m := newModel([]session{{name: "s1", createdAt: "1h"}})
+func TestHandleSearchMode_DownLoopsToFirst(t *testing.T) {
+	m := newModel([]session{{name: "s1", createdAt: "1h"}, {name: "s2", createdAt: "2h"}})
 	m.mode = modeSearch
+	m.cursor = 1
 	newM, _ := m.handleSearchMode(tea.KeyMsg{Type: tea.KeyDown})
 	if newM.(model).cursor != 0 {
-		t.Errorf("Down at last item should stay at 0, got %d", newM.(model).cursor)
+		t.Errorf("Down at last item should loop to 0, got %d", newM.(model).cursor)
+	}
+}
+
+func TestHandleSearchMode_UpLoopsToLast(t *testing.T) {
+	m := newModel([]session{{name: "s1", createdAt: "1h"}, {name: "s2", createdAt: "2h"}})
+	m.mode = modeSearch
+	m.cursor = 0
+	newM, _ := m.handleSearchMode(tea.KeyMsg{Type: tea.KeyUp})
+	if newM.(model).cursor != 1 {
+		t.Errorf("Up at first item should loop to last (1), got %d", newM.(model).cursor)
 	}
 }
 
@@ -221,12 +232,32 @@ func TestHandleListMode_UpMovesCursor(t *testing.T) {
 	}
 }
 
+func TestHandleListMode_UpLoopsToLast(t *testing.T) {
+	m := newModel([]session{{name: "s1", createdAt: "1h"}, {name: "s2", createdAt: "2h"}})
+	m.mode = modeList
+	m.cursor = 0
+	newM, _ := m.handleListMode(tea.KeyMsg{Type: tea.KeyUp})
+	if newM.(model).cursor != 1 {
+		t.Errorf("Up at first item should loop to last (1), got %d", newM.(model).cursor)
+	}
+}
+
 func TestHandleListMode_DownMovesCursor(t *testing.T) {
 	m := newModel([]session{{name: "s1", createdAt: "1h"}, {name: "s2", createdAt: "2h"}})
 	m.mode = modeList
 	newM, _ := m.handleListMode(tea.KeyMsg{Type: tea.KeyDown})
 	if newM.(model).cursor != 1 {
 		t.Errorf("Down should move cursor to 1, got %d", newM.(model).cursor)
+	}
+}
+
+func TestHandleListMode_DownLoopsToFirst(t *testing.T) {
+	m := newModel([]session{{name: "s1", createdAt: "1h"}, {name: "s2", createdAt: "2h"}})
+	m.mode = modeList
+	m.cursor = 1
+	newM, _ := m.handleListMode(tea.KeyMsg{Type: tea.KeyDown})
+	if newM.(model).cursor != 0 {
+		t.Errorf("Down at last item should loop to 0, got %d", newM.(model).cursor)
 	}
 }
 

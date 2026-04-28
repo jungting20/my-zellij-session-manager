@@ -110,14 +110,15 @@ func (m model) handleSearchMode(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.KeyUp:
-		if m.cursor > 0 {
-			m.cursor--
+		filtered := m.filteredSessions()
+		if len(filtered) > 0 {
+			m.cursor = (m.cursor - 1 + len(filtered)) % len(filtered)
 		}
 		return m, nil
 	case tea.KeyDown:
 		filtered := m.filteredSessions()
-		if m.cursor < len(filtered)-1 {
-			m.cursor++
+		if len(filtered) > 0 {
+			m.cursor = (m.cursor + 1) % len(filtered)
 		}
 		return m, nil
 	}
@@ -162,13 +163,13 @@ func (m model) handleListMode(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	switch {
 	case msg.Type == tea.KeyUp || (msg.Type == tea.KeyRunes && string(msg.Runes) == "k"):
-		if m.cursor > 0 {
-			m.cursor--
+		if len(filtered) > 0 {
+			m.cursor = (m.cursor - 1 + len(filtered)) % len(filtered)
 		}
 
 	case msg.Type == tea.KeyDown || (msg.Type == tea.KeyRunes && string(msg.Runes) == "j"):
-		if m.cursor < len(filtered)-1 {
-			m.cursor++
+		if len(filtered) > 0 {
+			m.cursor = (m.cursor + 1) % len(filtered)
 		}
 
 	case msg.Type == tea.KeyEnter:
